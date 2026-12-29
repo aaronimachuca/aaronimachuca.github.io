@@ -20,4 +20,4 @@ I live for exceptional subjects and clean compositions. I engage street photogra
 
 Street is really hard though, so I also specialize in skate and portraiture photography! Landscape and architectural photography much less so and usually only when I don't have the mental bandwidth to be sociable.
 
-I used to primarily shoot digital and most of the photos here are digital, but now I shoot analog with a Nikon F3 and Nikkor 35mm f2 AI-s lens. I'm always up for doing a photoshoot if you're a pro-skater, a could-be model, or pitch a cool idea. These days I don't do event photoshoots or commissions apart from some rare exceptions, but if you think you are that exception, feel free to contact me anytime.
+I used to primarily shoot digital and most of the photos here are digital, but now I shoot analog with a Nikon F3 camera and Nikkor 35mm f2 AI-s lens. I'm always up for doing a photoshoot if you're a pro-skater, a could-be model, or pitch a cool idea. These days I don't do event photoshoots or commissions apart from some rare exceptions, but if you think you are that exception, feel free to contact me anytime.
