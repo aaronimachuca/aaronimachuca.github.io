@@ -1,1 +1,2 @@
-<img src="{{ .Get 0 }}" style="display: block; margin: 0 auto; width: {{ with .Get 1 }}{{ . }}{{ else }}100%{{ end }};">
+{{- $img := partialCached "media/image.html" (dict "src" (.Get 0)) (.Get 0) -}}
+<img src="{{ $img.src }}" {{ with $img.srcset }}srcset="{{ . }}" sizes="(max-width: 990px) 90vw, 860px"{{ end }} {{ if $img.width }}width="{{ $img.width }}" height="{{ $img.height }}"{{ end }} loading="lazy" decoding="async" alt="" style="display: block; margin: 0 auto; height: auto; width: {{ with .Get 1 }}{{ . }}{{ else }}100%{{ end }};">

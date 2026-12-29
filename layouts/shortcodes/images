@@ -1,5 +1,6 @@
+{{- $img := partialCached "media/image.html" (dict "src" (.Get 0)) (.Get 0) -}}
 <figure style="width: {{ .Get 1 }}; margin: 0 auto;">
-  <img src="{{ .Get 0 }}" width="100%" height="auto">
+  <img src="{{ $img.src }}" {{ with $img.srcset }}srcset="{{ . }}" sizes="(max-width: 990px) 90vw, 860px"{{ end }} {{ if $img.width }}width="{{ $img.width }}" height="{{ $img.height }}"{{ end }} style="width: 100%; height: auto;" loading="lazy" decoding="async" alt="">
   {{ if .Get 2 }}
     <figcaption style="{{ if eq (.Get 3) "center" }}text-align: center;{{ end }}">
       {{ .Get 2 | markdownify }}

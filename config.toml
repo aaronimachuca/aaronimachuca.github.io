@@ -2,6 +2,11 @@ baseURL = 'https://aaronmachuca.com/'
 languageCode = 'en-us'
 title = 'Aaron Machuca'
 theme = 'hugo-theme-cactus'
+# Resizing photos takes longer than Hugo's 30s default on the first build
+timeout = '300s'
+
+[imaging]
+    quality = 90
 
 [menu]
     [[menu.main]]

@@ -50,8 +50,22 @@ jobs:
         uses: actions/configure-pages@v4
       - name: Install Node.js dependencies
         run: "[[ -f package-lock.json || -f npm-shrinkwrap.json ]] && npm ci || true"
+      # Finds the newest pages and photos for the "Page last updated" boxes
+      - name: Find new content
+        run: python3 scripts/find_updates.py
+        continue-on-error: true
+      # Keeps downloaded and resized photos between builds
+      - name: Restore image cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/hugo_cache
+            resources/_gen/images
+          key: hugo-images-${{ github.run_id }}
+          restore-keys: hugo-images-
       - name: Build with Hugo
         env:
+          HUGO_CACHEDIR: ${{ runner.temp }}/hugo_cache
           # For maximum backward compatibility with Hugo modules
           HUGO_ENVIRONMENT: production
           HUGO_ENV: production

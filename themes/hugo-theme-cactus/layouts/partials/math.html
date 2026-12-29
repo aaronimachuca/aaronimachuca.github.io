@@ -11,6 +11,19 @@
                 {left: "\\(", right: "\\)", display: false},
             ]
         });
+
+        // Marks equations that are wider than the screen, so the styles can fade
+        // the side that has more to swipe to.
+        document.querySelectorAll(".katex-display").forEach((eqn) => {
+            const update = () => {
+                const hidden = eqn.scrollWidth - eqn.clientWidth;
+                eqn.classList.toggle("more-left", eqn.scrollLeft > 2);
+                eqn.classList.toggle("more-right", hidden - eqn.scrollLeft > 2);
+            };
+            eqn.addEventListener("scroll", update, { passive: true });
+            new ResizeObserver(update).observe(eqn);
+            document.fonts.ready.then(update);
+        });
     });
 </script>
 

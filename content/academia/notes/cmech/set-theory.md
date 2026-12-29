@@ -19,6 +19,6 @@ The pair $(x,y)$ is ordered meaning that the element $(x,y)$ in general is not t
 
 {{< prev-next cycle="false" >}}
 <p style="text-align: center;">
-<a href="http://aaronmachuca.com/academia/notes/cmech/" target="_self">Table of Contents</a>
+<a href="/academia/notes/cmech/" target="_self">Table of Contents</a>
 </p>
 

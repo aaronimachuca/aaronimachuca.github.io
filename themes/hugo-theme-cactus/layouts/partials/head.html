@@ -13,13 +13,31 @@
   <!-- Keep exactly one viewport meta -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
-  <!-- Preconnect + fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@100;300;400;500;700;900&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@200..700&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;700&display=swap" rel="stylesheet">
+  <!-- Fetch the border art first so the frame doesn't pop in piece by piece -->
+  <link rel="preload" as="image" type="image/webp" href="/images/hermit/top-short.webp" media="(max-width: 580px), (min-width: 1000px)" fetchpriority="high">
+  <link rel="preload" as="image" type="image/webp" href="/images/hermit/top-long.webp" media="(min-width: 581px) and (max-width: 999px)" fetchpriority="high">
+  <link rel="preload" as="image" type="image/webp" href="/images/hermit/vines-border.webp" fetchpriority="high">
+  {{ range slice "footer-extended" "footer-flame" "bottom-right" }}
+  <link rel="preload" as="image" type="image/webp" href="/images/hermit/{{ . }}.webp">
+  {{ end }}
+
+  <!-- Cross-fade between pages, and load a page while its link is hovered.
+       Browsers without support just navigate as usual. -->
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      @view-transition { navigation: auto; }
+      ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.4s; }
+    }
+  </style>
+  <script type="speculationrules">
+    {"prerender": [{"where": {"href_matches": "/*"}, "eagerness": "moderate"}]}
+  </script>
+
+  <!-- Fonts are stored on the site itself; see assets/scss/_fonts.scss -->
+  <link rel="preload" as="font" type="font/woff2" href="/fonts/roboto-condensed.woff2" crossorigin>
+  {{ if eq .Kind "section" }}
+  <link rel="preload" as="font" type="font/woff2" href="/fonts/oswald.woff2" crossorigin>
+  {{ end }}
 
   <!-- Hugo Pipes: your compiled SCSS -->
   {{ $opts := dict "targetPath" "css/styles.css" "outputStyle" "compressed" "enableSourceMap" "true" }}
@@ -27,7 +45,7 @@
        | resources.ExecuteAsTemplate "scss/style.scss" .
        | resources.ToCSS $opts
        | resources.Fingerprint "sha512" }}
-  <link rel="stylesheet" href="{{ $styles.Permalink }}" integrity="{{ $styles.Data.Integrity }}">
+  <link rel="stylesheet" href="{{ $styles.RelPermalink }}" integrity="{{ $styles.Data.Integrity }}">
 
   <!-- Optional additional CSS -->
   {{ range .Site.Params.css }}

@@ -245,7 +245,7 @@ pre {
     border: 0;
     border-radius: 0 2px;
     padding: 0;
-    font-family: "JetBrains Mono", monospace;
+    font-family: $font-family-mono;
     font-weight: 800;
     font-size: 0.9em;
     line-height: 1.7;
@@ -343,6 +343,13 @@ code {
   background-color: transparent;
 }
 
+/* No "Save Image" menu when a photo is long-pressed on an iPhone */
+.page-markdown img {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 .main-photo {
   padding: 30px 8px 16px;
   width: 100%;
@@ -360,7 +367,9 @@ code {
   object-fit: contain;
   display: block;
   opacity: 1;
-  transition: opacity 0.45s ease;
+  transition: opacity 0.35s ease;
+  touch-action: pan-y pinch-zoom; /* so a sideways swipe changes the photo instead of going back a page */
+  background-size: 100% 100%; /* blurred preview while the photo loads */
 }
 
 .main-photo img.fade {
@@ -548,6 +557,12 @@ details.closing > summary::before {
   transform: rotate(0deg);
 }
 
+/* Clips the text while a dropdown slides; keeps list margins inside it. */
+.details-content {
+  display: flow-root;
+  overflow: hidden;
+}
+
 summary::-webkit-details-marker {
   display: none;
 }
@@ -613,6 +628,49 @@ body.kind-section.section-art-and-poetry a.postlink[href*="/poems/anthology/"] {
 body.section-academia.kind-page .page-markdown details > summary > i {
   font-weight: 400 !important;
   font-family: 'Oswald', serif;
+}
+
+/* "Page last updated" box on the main directory pages */
+.last-updated {
+  display: flex;
+  width: fit-content;
+  align-self: flex-start;
+  justify-self: start;
+  align-items: baseline;
+  gap: 0.7em;
+  margin-top: 1.5em;
+  padding: 0.45em 1em 0.45em 0.8em;
+  border: 1px solid #d8ccb4;
+  border-radius: 6px;
+  background-color: #faf3e1;
+  text-align: left;
+}
+
+.last-updated__label {
+  color: $color-accent-1; /* the same green as "Recent Blog Posts" */
+}
+
+.last-updated__dot {
+  flex: none;
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 50%;
+  background-color: #bdb4a2;
+}
+
+/* Something was added since this visitor last opened the page */
+.last-updated.is-new .last-updated__dot {
+  background-color: #b3261e;
+  animation: last-updated-ping 1.6s ease-out 3;
+}
+
+@keyframes last-updated-ping {
+  from { box-shadow: 0 0 0 0 rgba(179, 38, 30, 0.55); }
+  to { box-shadow: 0 0 0 0.8em rgba(179, 38, 30, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .last-updated.is-new .last-updated__dot { animation: none; }
 }
 
 .katex-display {
@@ -691,6 +749,27 @@ body.section-academia.kind-page .page-markdown details > summary > i {
 
   .eqn-num {
     display: none !important;
+  }
+
+  /* Equations that are wider than the screen fade where there is more to see */
+  .katex-display {
+    --fade-left: 0px;
+    --fade-right: 0px;
+  }
+
+  .katex-display.more-left { --fade-left: 2.5rem; }
+  .katex-display.more-right { --fade-right: 2.5rem; }
+
+  .katex-display.more-left,
+  .katex-display.more-right {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent);
+  }
+
+  /* Justified text leaves wide gaps around long formulas on small screens */
+  body.section-academia.kind-page .page-markdown p,
+  body.section-academia.kind-page .page-markdown li {
+    text-align: left;
   }
 }
 

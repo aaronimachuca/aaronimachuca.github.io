@@ -5,7 +5,7 @@ weight = 10
 draft = false
 +++
 
-{{< images "https://d1eulwzybv7z2h.cloudfront.net/blog posts/kbemporium/wcliff1.jpg" "100%">}}
+{{< images "https://d1eulwzybv7z2h.cloudfront.net/blog posts/kbemporium/cliff1.jpg" "100%">}}
 
 A couple of months ago in April, my buddy Tim and I went to visit Cliff Stoll at the acclaimed "Acme Klein Bottle Emporium." I had been meaning to go ever since I found out he was located just a couple of blocks down from the Berkeley campus, but I wanted to drag one of my math friends with me before doing so. Seeing as topology is among Tim's many esoteric fields of interest within mathematics, it did not take much convincing to get him to come along with me. I wasn't even sure if we would be able to see him the day of, as I scheduled the visit after my ME 280B midterm and he wasn't picking up my calls once I finished the class. Thankfully he got back to me within the following hour, and we took a quick drive down Telegraph to visit his home.
 
@@ -27,7 +27,7 @@ The way Cliff interacts with the world with pure curiosity is super admirable, a
 
 You can find tons of fun easter eggs from the Numberphile videos that he has laying around his house and workshop too. There's the triple Klein bottle within a Klein bottle within a Klein bottle, the hole in a hole in a hole, the Coca-Cola Klein bottle, and some others whose topological wizardry completely evades my memory. One that I haven't seen anywhere is an argon-filled Klein bottle loop that hangs over his computer desk space. He lit it up after I asked, "I wonder what this looks like when it's filled up," after seeing a particularly disorienting glass blown shape. I don't have any pictures of it with me on hand, so I guess you're just going to have to take my word on it.
 
-{{< images "https://d1eulwzybv7z2h.cloudfront.net/blog posts/kbemporium/wcliff2.jpg" "100%">}}
+{{< images "https://d1eulwzybv7z2h.cloudfront.net/blog posts/kbemporium/cliff2.jpg" "100%">}}
 
 I cannot emphasize enough how fortunate I feel to have been able to meet and chat with the Klein bottle mastermind himself for those brief 2-3 hours. It was momentous, though it pained me to see Cliff so grief-stricken and I wish there was something I could have said or done to have quelled his heartache. Maybe what I can say is this: Cliff if you're reading this, I hope you are able to find some form of peace with the anguish that plagues you. Thank you for your kindness, your hospitality, and for allowing Tim and I to enter your home to peek into all the topological wonders it has to offer. You are a cherished soul among the math community and your local community in Oakland. I'm dedicating this post to you and your loving wife, to digitally live on forever. 
 

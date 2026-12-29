@@ -125,5 +125,5 @@ finally altogether, we can rewrite the relation for $e\_{mnp}B$ to get,
 
 {{< prev-next cycle="false" >}}
 <p style="text-align: center;">
-<a href="http://aaronmachuca.com/academia/notes/cmech/" target="_self">Table of Contents</a>
+<a href="/academia/notes/cmech/" target="_self">Table of Contents</a>
 </p>

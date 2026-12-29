@@ -1,0 +1,52 @@
+{{- /*
+  "Page last updated" box for the main directory pages. It says when something was
+  last added to the section and what it was. The information comes from the Git
+  history: scripts/find_updates.py writes it to data/updates.json.
+*/ -}}
+{{ $kinds := dict
+  "notes" "New notes"
+  "simulations" "New simulation"
+  "artwork" "New artwork"
+  "poems" "New poem"
+  "portfolio" "New photo set"
+}}
+{{ if eq .CurrentSection .FirstSection }}
+  {{ with index (site.Data.updates | default dict) .Section }}
+    <div class="last-updated" role="note" data-section="{{ $.Section }}" data-version="{{ . | jsonify | md5 }}">
+      <span class="last-updated__dot" aria-hidden="true"></span>
+      <div>
+        <b class="last-updated__label">Page Last Updated:</b> {{ .date | time.Format "January 2, 2006" }}
+        {{ range .items }}
+          {{ $photos := int .photos }}
+          {{ $folder := index (split .page "/") 2 }}
+          {{ with site.GetPage .page }}
+            <div>
+              {{ if $photos }}{{ $photos }} new {{ if eq $photos 1 }}photo{{ else }}photos{{ end }} in{{ else }}{{ index $kinds $folder | default "New page" }}:{{ end }}
+              <a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>
+            </div>
+          {{ end }}
+        {{ end }}
+      </div>
+    </div>
+    <script>
+      // The dot is red only on the first visit since something was added. The
+      // visitor's own browser remembers what it has seen; otherwise it stays grey.
+      (() => {
+        const box = document.currentScript.previousElementSibling;
+        const key = "last-updated:" + box.dataset.section;
+        const check = () => {
+          try {
+            if (localStorage.getItem(key) === box.dataset.version) return;
+            localStorage.setItem(key, box.dataset.version);
+            box.classList.add("is-new");
+          } catch {} // storage is blocked: leave the dot grey
+        };
+        // A page loaded in advance, before its link is clicked, isn't a visit yet.
+        if (document.prerendering) document.addEventListener("prerenderingchange", check, { once: true });
+        else check();
+        // Coming back with the browser's Back button counts as already seen.
+        addEventListener("pageshow", (e) => e.persisted && box.classList.remove("is-new"));
+      })();
+    </script>
+  {{ end }}
+{{ end }}

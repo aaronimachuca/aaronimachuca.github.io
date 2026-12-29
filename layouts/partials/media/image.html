@@ -1,0 +1,60 @@
+{{- /*
+  Downloads an image at build time and makes small WebP copies of it.
+  Upload full-size originals to CloudFront; this does the compressing.
+
+  In:  dict "src" URL  "widths" (slice 640 1280 1920)
+  Out: dict "src" "srcset" "width" "height" "placeholder"
+
+  If an image can't be downloaded or processed, the original URL is used.
+*/ -}}
+{{- $url := .src -}}
+{{- $widths := .widths | default (slice 640 1280 1920) -}}
+{{- $out := dict "src" $url "srcset" "" "width" 0 "height" 0 "placeholder" "" -}}
+{{- if hasPrefix $url "http" -}}
+  {{- with resources.GetRemote (replace $url " " "%20") -}}
+    {{- with .Err -}}
+      {{- /* A WebP file named .jpg or .png can't be resized here, but it's already
+             compressed, so the original is used as it is without a warning. */ -}}
+      {{- $problem := printf "%s" . -}}
+      {{- if not (in $problem "failed to resolve media type") -}}
+        {{- warnf "Using the original image, couldn't download %s: %s" $url $problem -}}
+      {{- end -}}
+    {{- else -}}
+      {{- if in (slice "jpeg" "png" "webp") .MediaType.SubType -}}
+        {{- $img := . -}}
+        {{- /* Turn sideways photos upright. Skipped when a photo doesn't need it,
+               because it's slow for full-size originals. */ -}}
+        {{- if eq .MediaType.SubType "jpeg" -}}
+          {{- with .Exif -}}
+            {{- if gt (int (index .Tags "Orientation" | default 1)) 1 -}}
+              {{- $img = $img.Filter images.AutoOrient -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+        {{- /* Never enlarge: stop at the original's own width. */ -}}
+        {{- $sizes := slice -}}
+        {{- range $widths -}}
+          {{- if lt . $img.Width -}}{{- $sizes = $sizes | append . -}}{{- end -}}
+        {{- end -}}
+        {{- if lt (len $sizes) (len $widths) -}}{{- $sizes = $sizes | append $img.Width -}}{{- end -}}
+        {{- $srcset := slice -}}
+        {{- $src := "" -}}
+        {{- range $sizes -}}
+          {{- $v := $img.Resize (printf "%dx webp q82" .) -}}
+          {{- $srcset = $srcset | append (printf "%s %dw" $v.RelPermalink $v.Width) -}}
+          {{- if or (eq $src "") (le . 1280) -}}{{- $src = $v.RelPermalink -}}{{- end -}}
+        {{- end -}}
+        {{- $tiny := $img.Resize "24x webp q40" -}}
+        {{- $out = dict
+              "src" $src
+              "srcset" (delimit $srcset ", ")
+              "width" $img.Width
+              "height" $img.Height
+              "placeholder" (printf "data:image/webp;base64,%s" ($tiny.Content | base64Encode)) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- else -}}
+    {{- warnf "Image not found, check the URL: %s" $url -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

@@ -14,28 +14,15 @@
 		margin: 0;
 		padding: 0;
 	}
+	/* The whole frame is drawn in "art pixels": one unit is one pixel of the
+	   original artwork. Every piece uses the same unit, so they always line up. */
 	.hermit-container{
-		--hermit-basis-t: 8vw;
-		--hermit-basis-r: 4vw;
-		--hermit-basis-b: 8vw;
-		--hermit-basis-l: 4vw;
-		--hermit-basis-tl-w: 10.56vw;
-		--hermit-basis-tr-w: 10.56vw;
-		--hermit-basis-crest-h: 8vw;
-		--hermit-basis-crest-w: 24vw;
-		--hermit-basis-footer-h: 10.64vw;
-		--hermit-basis-footer-w: 32vw;
-
-		--hermit-t: var(--hermit-basis-t);
-		--hermit-r: var(--hermit-basis-r);
-		--hermit-b: var(--hermit-basis-b);
-		--hermit-l: var(--hermit-basis-l);
-		--hermit-tl-w: var(--hermit-basis-tl-w);
-		--hermit-tr-w: var(--hermit-basis-tr-w);
-		--hermit-crest-h: var(--hermit-basis-crest-h);
-		--hermit-crest-w: var(--hermit-basis-crest-w);
-		--hermit-footer-h: var(--hermit-basis-footer-h);
-		--hermit-footer-w: var(--hermit-basis-footer-w);
+		--art-width: 2915; /* width of top-short.webp */
+		--unit: calc(min(100vw, 990px) / var(--art-width));
+		--hermit-t: calc(400 * var(--unit));
+		--hermit-b: calc(400 * var(--unit));
+		--hermit-l: calc(200 * var(--unit));
+		--hermit-r: calc(200 * var(--unit));
 
 		width: 100%;
 		max-width: 990px;
@@ -44,7 +31,10 @@
 		display: block;
 		position: relative;
 		padding: var(--hermit-t) var(--hermit-r) var(--hermit-b) var(--hermit-l);
-
+	}
+	/* Tablets and small windows: two waves on each side so the frame isn't too heavy */
+	@media screen and (min-width: 581px) and (max-width: 999px){
+		.hermit-container{ --art-width: 3571; } /* width of top-long.webp */
 	}
 		.hermit-content{
 			position: relative;
@@ -61,18 +51,34 @@
 			height: 100%;
 			display: flex;
 			flex-direction: column;
+			container-type: inline-size;
 		}
+			/* Measure from the frame itself, so a scrollbar can't throw it off */
+			.hermit-bg-top, .hermit-bg-middle, .hermit-bg-bottom{
+				--unit: calc(100cqw / var(--art-width));
+				--hermit-t: calc(400 * var(--unit));
+				--hermit-b: calc(400 * var(--unit));
+				--hermit-l: calc(200 * var(--unit));
+				--hermit-r: calc(200 * var(--unit));
+				flex: none;
+			}
+			/* One image, so there are no joints to come apart */
 			.hermit-bg-top{
-				position: relative;
-				display: flex;
 				width: 100%;
-				height: var(--hermit-t);
+				/* the last 12 rows repeat the start of the side vines and overlap them */
+				height: calc(412 * var(--unit));
+				margin-bottom: calc(-12 * var(--unit));
+				background: url("/images/hermit/top-short.webp") 0 0 / 100% 100% no-repeat;
+			}
+			@media screen and (min-width: 581px) and (max-width: 999px){
+				.hermit-bg-top{ background-image: url("/images/hermit/top-long.webp"); }
 			}
 			.hermit-bg-middle{
 				display: flex;
+				justify-content: space-between;
 				width: 100%;
-				/*top + bottom in a variable*/
-				height: calc(100% - (var(--hermit-t) - var(--hermit-b)));
+				flex: 1 1 0;
+				min-height: 0;
 			}
 			.hermit-bg-bottom{
 				position: relative;
@@ -87,98 +93,37 @@
 			}
 
 
-			/* top */
-			.hermit-bg-t-l-corner{
-				flex-basis: var(--hermit-tl-w);
-				flex-shrink: 1;
-				flex-grow: 1;
-				width: var(--hermit-basis-tl-w);
-				height: var(--hermit-t);
-				background-image: URL("/images/hermit/vines-top-left.png");
+			/* Side vines. round fits a whole number of repeats to the page, so they
+			   always meet the stems in the flames, and adds more as the page grows. */
+			/* The height that decides how many vines fit. The art is 400 tall; these
+			   values give the same number of vines as the original border did. */
+			.hermit-bg-middle{ --vine-height: 383; }
+			@media screen and (max-width: 580px){
+				.hermit-bg-middle{ --vine-height: 408; }
 			}
-			.hermit-bg-t-l{
-				width: calc((100% - ((var(--hermit-tl-w) - var(--hermit-r))) - var(--hermit-crest-w)) / 2);
-				background: none;
-				flex-grow: 100;
-				flex-shrink: 100;
-
-				border-image-slice: 100% 0 0 0;
-				border-image-width: var(--hermit-t) 0 0 0 ;
-				border-image-outset: 0 0 0 0;
-				border-image-repeat: round stretch;
-				border-image-source: url("/images/hermit/wave.png");
-				border-style: solid;
-
-				transform: scaleX(-1.01);
+			@media screen and (min-width: 771px) and (max-width: 999px){
+				.hermit-bg-middle{ --vine-height: 371; }
 			}
-			.hermit-bg-t-c{
-				height: var(--hermit-crest-h);
-				width: var(--hermit-crest-w);
-				background-image: url("/images/hermit/leviathan.png");
-				flex-grow: 1;
-				flex-shrink: 1;
-				flex-basis: var(--herit-crest-w);
-			}
-			.hermit-bg-t-r{
-				width: calc((100% - ((var(--hermit-tl-w) - var(--hermit-r))) - var(--hermit-crest-w)) / 2);
-				background: none;
-				flex-grow: 100;
-				flex-shrink: 100;
-
-				border-image-slice: 100% 0 0 0;
-				border-image-width: var(--hermit-t) 0 0 0 ;
-				border-image-outset: 0 0 0 0;
-				border-image-repeat: round stretch;
-				border-image-source: url("/images/hermit/wave.png");
-				border-style: solid;
-			}
-			.hermit-bg-t-r-corner{
-				flex-basis: var(--hermit-tr-w);
-				flex-shrink: 1;
-				flex-grow: 1;
-				background-image: URL("/images/hermit/vines-top-right.png");
-				width: var(--hermit-basis-tr-w);
-				height: var(--hermit-t);
-			}
-			/* center */
-			.hermit-bg-m-l{
-				flex-shrink: 1;
-				flex-grow: 1;
-				flex-basis: var(--hermit-l);
+			.hermit-bg-m-l, .hermit-bg-m-r{
 				width: var(--hermit-l);
 				height: 100%;
-				background: none;
-
-				border-image-slice: 0 0 0 100%;
-				border-image-width: 0 0 0 var(--hermit-l);
-				border-image-outset: 0 0 0 0;
-				border-image-repeat: stretch round;
-				border-image-source: url("/images/hermit/vines-border.png");
-				border-style: solid;
+				background-image: url("/images/hermit/vines-border.webp");
+				background-size: 100% calc(var(--vine-height) * var(--unit));
+				background-repeat: no-repeat round;
 			}
-			.hermit-bg-m-c{
-				flex-shrink: 50;
-				flex-grow: 50;
-				width: calc(100% - (var(--hermit-l) + var(--hermit-r)));
-				height: 100%;
-				background: none;
+			/* Only while a dropdown moves: footer.html draws the vines in layers so one
+			   number of vines can dissolve into the next */
+			.hermit-el.has-layers{
+				position: relative;
+				background-image: none;
+			}
+			.vine-layer{
+				position: absolute;
+				inset: 0;
+				background: url("/images/hermit/vines-border.webp") 0 0 / 100% calc(100% / var(--vine-count)) repeat-y;
 			}
 			.hermit-bg-m-r{
-				flex-shrink: 1;
-				flex-grow: 1;
-				flex-basis: var(--hermit-r);
-				width: var(--hermit-r);
-				height: 100%;
-				background: none;
-
 				transform: scaleX(-1);
-
-				border-image-slice: 0 100% 0 0;
-				border-image-width: 0 var(--hermit-r) 0 0 ;
-				border-image-outset: 0 0 0 0;
-				border-image-repeat: stretch round;
-				border-image-source: url("/images/hermit/vines-border.png");
-				border-style: solid;
 			}
 			/* bottom */
 			.hermit-bg-b-l-corner{
@@ -190,7 +135,7 @@
 				background-size: auto 100%;
 				transform: scaleX(-100%);
 				background-repeat: no-repeat;
-				background-image: URL("/images/hermit/bottom-right.png");
+				background-image: URL("/images/hermit/bottom-right.webp");
 				z-index: 10;
 			}
 			.hermit-bg-b-l{
@@ -199,16 +144,16 @@
 				flex-basis: 50%;
 				flex-shrink: 100;
 				flex-grow: 100;
-				background-image: URL("/images/hermit/footer-flame.png");
+				background-image: URL("/images/hermit/footer-flame.webp");
 				background-size: auto 100%;
 				background-repeat: no-repeat;
 				background-position: top right;
 				transform: scaleX(-100%);
 			}
 			.hermit-bg-b-c{
-				width: var(--hermit-footer-w);
-				height: var(--hermit-footer-h);
-				background-image: URL("/images/hermit/footer-extended.png");
+				width: calc(1600 * var(--unit));
+				height: calc(532 * var(--unit));
+				background-image: URL("/images/hermit/footer-extended.webp");
 				background-size: 100% 112.5%;
 				position: absolute;
 				bottom: 0;
@@ -225,7 +170,7 @@
 				background-size: auto 100%;
 				background-position: top right;
 				background-repeat: no-repeat;
-				background-image: URL("/images/hermit/footer-flame.png");
+				background-image: URL("/images/hermit/footer-flame.webp");
 			}
 			.hermit-bg-b-r-corner{
 				position: absolute;
@@ -235,52 +180,9 @@
 				height: var(--hermit-b);
 				background-size: auto 100%;
 				background-repeat: no-repeat;
-				background-image: URL("/images/hermit/bottom-right.png");
+				background-image: URL("/images/hermit/bottom-right.webp");
 			}
 
-			/* calculate the sizes based on --hermit-scaler, where the default is 1 */
-			.hermit-container{
-				--hermit-scaler: 1.3;
-				--hermit-t: calc(var(--hermit-basis-t) * var(--hermit-scaler));
-				--hermit-r: calc(var(--hermit-basis-r) * var(--hermit-scaler));
-				--hermit-b: calc(var(--hermit-basis-b) * var(--hermit-scaler));
-				--hermit-l: calc(var(--hermit-basis-l) * var(--hermit-scaler));
-				--hermit-tl-w: calc(var(--hermit-basis-tl-w) * var(--hermit-scaler));
-				--hermit-tr-w: calc(var(--hermit-basis-tr-w) * var(--hermit-scaler));
-				--hermit-crest-h: calc(var(--hermit-basis-crest-h) * var(--hermit-scaler));
-				--hermit-crest-w: calc(var(--hermit-basis-crest-w) * var(--hermit-scaler));
-				--hermit-footer-h: calc(var(--hermit-basis-footer-h) * var(--hermit-scaler));
-				--hermit-footer-w: calc(var(--hermit-basis-footer-w) * var(--hermit-scaler));
-			}
-
-			/* the border rescales at these specific points to prevent the waves getting crushed */
-			@media screen and (min-width: 1000px){
-				.hermit-container{
-					--hermit-basis-t: 100px;
-					--hermit-basis-r: 50px;
-					--hermit-basis-b: 100px;
-					--hermit-basis-l: 50px;
-					--hermit-basis-tl-w: 132px;
-					--hermit-basis-tr-w: 132px;
-					--hermit-basis-crest-h: 100px;
-					--hermit-basis-crest-w: 300px;
-					--hermit-basis-footer-h: 133px;
-					--hermit-basis-footer-w: 400px;
-				}
-				.hermit-container{
-					--hermit-scaler: 1.3;
-				}
-			}
-			@media screen and (max-width: 770px){
-				.hermit-container{
-					--hermit-scaler: 1.34;
-				}
-			}
-			@media screen and (max-width: 580px){
-				.hermit-container{
-					--hermit-scaler: 1.75;
-				}
-			}
 			/* neutralize cactus layout around the border only */
       		body.max-width { max-width: none !important; }  /* remove the body cap */
       		body.px3       { padding-left: 0 !important;
@@ -306,16 +208,9 @@
       </div>
 
       <div class="hermit-background">
-        <div class="hermit-bg-top">
-          <div class="hermit-el hermit-bg-t-l-corner"></div>
-          <div class="hermit-el hermit-bg-t-l"></div>
-          <div class="hermit-el hermit-bg-t-c"></div>
-          <div class="hermit-el hermit-bg-t-r"></div>
-          <div class="hermit-el hermit-bg-t-r-corner"></div>
-        </div>
+        <div class="hermit-bg-top"></div>
         <div class="hermit-bg-middle">
           <div class="hermit-el hermit-bg-m-l"></div>
-          <div class="hermit-el hermit-bg-m-c"></div>
           <div class="hermit-el hermit-bg-m-r"></div>
         </div>
         <div class="hermit-bg-bottom">
@@ -351,30 +246,9 @@
 
 
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100;0,300;0,400;0,500;0,700;0,900;1,100;1,300;1,400;1,500;1,700;1,900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/theme.css?2" type="text/css" media="all" />
 <script src={{ "lib/jquery/jquery.min.js" | relURL }}></script>
 <script src={{ "js/main.js" | relURL }}></script>
 <script src="/js/gallery.js?2"></script>
 </html>
-
-<script>
-  document.querySelectorAll('details').forEach((detail) => {
-  const summary = detail.querySelector('summary');
-
-  summary.addEventListener('click', (e) => {
-    if (detail.open) {
-      e.preventDefault(); 
-      detail.classList.add('closing'); 
-
-      setTimeout(() => {
-        detail.open = false;
-        detail.classList.remove('closing');
-      }, 500); 
-    }
-  });
-});
-</script>
 

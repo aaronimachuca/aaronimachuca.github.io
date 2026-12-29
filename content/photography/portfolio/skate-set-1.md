@@ -3,14 +3,14 @@ title: "Skate Set"
 weight: 20
 ---
 
-{{< gallery "https://d1eulwzybv7z2h.cloudfront.net/photography/Skate Set 1/whowertf.jpg"
-"https://d1eulwzybv7z2h.cloudfront.net/photography/Skate Set 1/wluke360.jpg"
-"https://d1eulwzybv7z2h.cloudfront.net/photography/Skate Set 1/wwillysbstailslide.jpg"
-"https://d1eulwzybv7z2h.cloudfront.net/photography/Skate Set 1/wemonteboardslide.jpg"
-"https://d1eulwzybv7z2h.cloudfront.net/photography/Skate Set 1/wpoohrailbacksmith.jpg"
-"https://d1eulwzybv7z2h.cloudfront.net/photography/Skate Set 1/wdevinollie.jpg"
-"https://d1eulwzybv7z2h.cloudfront.net/photography/Skate Set 1/wdavidollie.jpg"
-"https://d1eulwzybv7z2h.cloudfront.net/photography/Skate Set 1/wkaipolejam.jpg"
-"https://d1eulwzybv7z2h.cloudfront.net/photography/Skate Set 1/wltskate.jpg" >}}
+{{< gallery "https://d1eulwzybv7z2h.cloudfront.net/photography/Skate Set 1/howertf.jpg"
+"https://d1eulwzybv7z2h.cloudfront.net/photography/Skate Set 1/luke360.jpg"
+"https://d1eulwzybv7z2h.cloudfront.net/photography/Skate Set 1/willysbstailslide.jpg"
+"https://d1eulwzybv7z2h.cloudfront.net/photography/Skate Set 1/emonteboardslide.jpg"
+"https://d1eulwzybv7z2h.cloudfront.net/photography/Skate Set 1/poohrailbacksmith.jpg"
+"https://d1eulwzybv7z2h.cloudfront.net/photography/Skate Set 1/devinollie.jpg"
+"https://d1eulwzybv7z2h.cloudfront.net/photography/Skate Set 1/davidollie.jpg"
+"https://d1eulwzybv7z2h.cloudfront.net/photography/Skate Set 1/kaipolejam.jpg"
+"https://d1eulwzybv7z2h.cloudfront.net/photography/Skate Set 1/ltskate.jpg" >}}
 
 {{< prev-next >}}

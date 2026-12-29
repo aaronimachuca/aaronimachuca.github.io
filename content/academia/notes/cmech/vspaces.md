@@ -161,5 +161,5 @@ Bear in mind that two different indices were selected to represent the vectors t
 
 {{< prev-next >}}
 <p style="text-align: center;">
-<a href="http://aaronmachuca.com/academia/notes/cmech/" target="_self">Table of Contents</a>
+<a href="/academia/notes/cmech/" target="_self">Table of Contents</a>
 </p>

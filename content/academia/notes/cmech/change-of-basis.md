@@ -39,5 +39,5 @@ There are some subtleties at hand here that give insight to the unique propertie
 
 {{< prev-next >}}
 <p style="text-align: center;">
-<a href="http://aaronmachuca.com/academia/notes/cmech/" target="_self">Table of Contents</a>
+<a href="/academia/notes/cmech/" target="_self">Table of Contents</a>
 </p>

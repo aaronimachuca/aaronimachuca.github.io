@@ -9,7 +9,7 @@
       {{ else }}
         <span></span>
       {{ end }}
-      <a href="{{ .Permalink }}" class="postlink">{{ .Title }}</a>
+      <a href="{{ .RelPermalink }}" class="postlink">{{ .Title }}</a>
     </div>
   {{ end }}
 {{ end }}
@@ -22,7 +22,7 @@
       {{ else }}
         <span></span>
       {{ end }}
-      <a href="{{ .Permalink }}" class="postlink">{{ .Title }}</a>
+      <a href="{{ .RelPermalink }}" class="postlink">{{ .Title }}</a>
     </div>
   {{ end }}
 {{ end }}
