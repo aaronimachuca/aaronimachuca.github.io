@@ -13,12 +13,20 @@
   <!-- Keep exactly one viewport meta -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
-  <!-- Fetch the border art first so the frame doesn't pop in piece by piece -->
-  <link rel="preload" as="image" type="image/webp" href="/images/hermit/top-short.webp" media="(max-width: 580px), (min-width: 1000px)" fetchpriority="high">
+  <!-- Fetch the border art first so the frame doesn't pop in piece by piece.
+       Phones get smaller files with the same drawing. -->
+  <link rel="preload" as="image" type="image/webp" href="/images/hermit/top-short-small.webp" media="(max-width: 580px)" fetchpriority="high">
   <link rel="preload" as="image" type="image/webp" href="/images/hermit/top-long.webp" media="(min-width: 581px) and (max-width: 999px)" fetchpriority="high">
-  <link rel="preload" as="image" type="image/webp" href="/images/hermit/vines-border.webp" fetchpriority="high">
+  <link rel="preload" as="image" type="image/webp" href="/images/hermit/top-short.webp" media="(min-width: 1000px)" fetchpriority="high">
+  <link rel="preload" as="image" type="image/webp" href="/images/hermit/vines-border-small.webp" media="(max-width: 580px)" fetchpriority="high">
+  <link rel="preload" as="image" type="image/webp" href="/images/hermit/vines-border.webp" media="(min-width: 581px)" fetchpriority="high">
   {{ range slice "footer-extended" "footer-flame" "bottom-right" }}
-  <link rel="preload" as="image" type="image/webp" href="/images/hermit/{{ . }}.webp">
+  <link rel="preload" as="image" type="image/webp" href="/images/hermit/{{ . }}-small.webp" media="(max-width: 580px)">
+  <link rel="preload" as="image" type="image/webp" href="/images/hermit/{{ . }}.webp" media="(min-width: 581px)">
+  {{ end }}
+  {{ with resources.Get "js/motion.js" }}
+    {{ $js := . | minify | fingerprint }}
+  <script src="{{ $js.RelPermalink }}" defer></script>
   {{ end }}
 
   <!-- Cross-fade between pages, and load a page while its link is hovered.

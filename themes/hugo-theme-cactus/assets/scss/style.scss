@@ -367,13 +367,24 @@ code {
   object-fit: contain;
   display: block;
   opacity: 1;
-  transition: opacity 0.35s ease;
-  touch-action: pan-y pinch-zoom; /* so a sideways swipe changes the photo instead of going back a page */
-  background-size: 100% 100%; /* blurred preview while the photo loads */
 }
 
-.main-photo img.fade {
-  opacity: 0;
+.photo-frame {
+  position: relative;
+  touch-action: pan-y pinch-zoom; /* so a sideways swipe changes the photo instead of going back a page */
+}
+
+/* The photo that is fading out, and the blurred preview of the first photo */
+.photo-frame .is-leaving,
+.photo-frame .photo-preview {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.photo-frame .photo-preview {
+  height: 100%;
+  object-fit: fill;
 }
 
 .gallery .photo-buttons {

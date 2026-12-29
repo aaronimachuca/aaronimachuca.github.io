@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="{{ .Site.LanguageCode }}">
   {{ partial "head.html" . }}
-  {{ partial "math.html" . }}
+  {{- /* The math library is large, so only pages with math in them load it */ -}}
+  {{ if findRE `\$|\\\(|\\\[|\\begin` .RawContent 1 }}{{ partial "math.html" . }}{{ end }}
   <body class="max-width mx-auto px3 ltr section-{{ .Section }} kind-{{ .Kind }}">
 
 <style>
@@ -111,7 +112,7 @@
 				background-size: 100% calc(var(--vine-height) * var(--unit));
 				background-repeat: no-repeat round;
 			}
-			/* Only while a dropdown moves: footer.html draws the vines in layers so one
+			/* Only while the page changes height: motion.js draws the vines in layers so one
 			   number of vines can dissolve into the next */
 			.hermit-el.has-layers{
 				position: relative;
@@ -120,6 +121,8 @@
 			.vine-layer{
 				position: absolute;
 				inset: 0;
+				transform-origin: top;
+				will-change: transform, opacity;
 				background: url("/images/hermit/vines-border.webp") 0 0 / 100% calc(100% / var(--vine-count)) repeat-y;
 			}
 			.hermit-bg-m-r{
@@ -183,6 +186,22 @@
 				background-image: URL("/images/hermit/bottom-right.webp");
 			}
 
+			/* Phones: the same drawings in smaller files */
+			@media screen and (max-width: 580px){
+				.hermit-bg-top{ background-image: url("/images/hermit/top-short-small.webp"); }
+				.hermit-bg-m-l, .hermit-bg-m-r, .vine-layer{ background-image: url("/images/hermit/vines-border-small.webp"); }
+				/* adds the two dissolving layers together, so the vines never turn pale */
+				.has-layers{ isolation: isolate; }
+				.vine-layer{ mix-blend-mode: plus-lighter; }
+				.hermit-bg-b-l-corner, .hermit-bg-b-r-corner{ background-image: url("/images/hermit/bottom-right-small.webp"); }
+				.hermit-bg-b-l, .hermit-bg-b-r{ background-image: url("/images/hermit/footer-flame-small.webp"); }
+				.hermit-bg-b-c{ background-image: url("/images/hermit/footer-extended-small.webp"); }
+			}
+
+			/* First visit only: the border and menu fade in together once they're ready */
+			.hermit-background, .ornate-header{ transition: opacity 0.4s ease; }
+			.border-loading .hermit-background, .border-loading .ornate-header{ opacity: 0; }
+
 			/* neutralize cactus layout around the border only */
       		body.max-width { max-width: none !important; }  /* remove the body cap */
       		body.px3       { padding-left: 0 !important;
@@ -197,6 +216,14 @@
 </style>
 
       <div class="hermit-container">
+      <script>
+        // First page of a visit: hide the border and menu until all of their art
+        // has arrived. Later pages already have it.
+        try {
+          if (!sessionStorage.getItem("border-ready"))
+            document.currentScript.parentElement.classList.add("border-loading");
+        } catch {}
+      </script>
       <div class="hermit-content">
         {{ partial "header.html" . }}
 
@@ -221,6 +248,25 @@
           <div class="hermit-el hermit-bg-b-r-corner"></div>
         </div>
       </div>
+      <script>
+        (() => {
+          const page = document.currentScript.parentElement;
+          if (!page.classList.contains("border-loading")) return;
+          const show = () => {
+            page.classList.remove("border-loading");
+            try { sessionStorage.setItem("border-ready", "1"); } catch {}
+          };
+          const giveUp = setTimeout(show, 4000);
+          const parts = page.querySelectorAll(".hermit-bg-top, .hermit-bg-m-l, .hermit-bg-bottom > *");
+          const art = [...parts].map((el) => getComputedStyle(el).backgroundImage.match(/url\("([^"]+)"\)/)?.[1]);
+          const files = [...new Set(art.filter(Boolean))].map((src) => Object.assign(new Image(), { src }));
+          const menu = page.querySelectorAll(".home-badge__frame, .ornate-nav__bar, .ornate-nav__image--default");
+          Promise.all([...files, ...menu].map((img) => img.decode().catch(() => {}))).then(() => {
+            clearTimeout(giveUp);
+            show();
+          });
+        })();
+      </script>
     </div>
 
     <script>

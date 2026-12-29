@@ -1,6 +1,6 @@
 {{- $photos := slice -}}
 {{- range .Params -}}
-  {{- $photos = $photos | append (partialCached "media/image.html" (dict "src" .) .) -}}
+  {{- $photos = $photos | append (partialCached "media/image.html" (dict "src" . "widths" (slice 640 1280 1920 2880)) . "gallery") -}}
 {{- end -}}
 {{- $first := index $photos 0 -}}
 <div class="gallery">
@@ -29,15 +29,33 @@
 
   <div class="main-photo">
     <div class="photo-frame">
+      {{ with $first.placeholder }}<img class="photo-preview" src="{{ . | safeURL }}" alt="" aria-hidden="true">{{ end }}
       <img
         id="main-photo"
         src="{{ $first.src }}"
         {{ with $first.srcset }}srcset="{{ . }}" sizes="(max-width: 990px) 90vw, 860px"{{ end }}
         {{ if $first.width }}width="{{ $first.width }}" height="{{ $first.height }}"{{ end }}
-        {{ with $first.placeholder }}style="{{ printf "background-image:url(%s)" . | safeCSS }}" onload="this.style.backgroundImage='none'"{{ end }}
         fetchpriority="high"
         alt=""
       >
+      <script>
+        // Fades the first photo in over its blurred preview.
+        (() => {
+          const photo = document.currentScript.previousElementSibling;
+          const preview = photo.previousElementSibling;
+          if (!preview) return;
+          if (photo.complete) return preview.remove();
+          const timing = { duration: 350, easing: "ease", fill: "both" };
+          photo.style.opacity = 0;
+          const show = () => {
+            photo.style.opacity = "";
+            photo.animate({ opacity: [0, 1] }, { duration: 350, easing: "ease" });
+            preview.animate({ opacity: [1, 0] }, timing).onfinish = () => preview.remove();
+          };
+          photo.addEventListener("load", () => photo.decode().then(show, show), { once: true });
+          photo.addEventListener("error", show, { once: true });
+        })();
+      </script>
     </div>
   </div>
 </div>
