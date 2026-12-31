@@ -3,7 +3,7 @@ title: "Portraits"
 weight: 10
 ---
 
-{{< gallery "https://d1eulwzybv7z2h.cloudfront.net/photography/Portraits/emeraldfilm.png"
+{{< gallery "https://d1eulwzybv7z2h.cloudfront.net/photography/Portraits/emerald.png"
 "https://d1eulwzybv7z2h.cloudfront.net/photography/Portraits/katie.png"
 "https://d1eulwzybv7z2h.cloudfront.net/photography/Portraits/sujin.png"
 "https://d1eulwzybv7z2h.cloudfront.net/photography/Portraits/laasya.png"
