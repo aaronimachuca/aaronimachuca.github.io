@@ -3,11 +3,12 @@
 // Changing the page's height bit by bit makes a phone redraw the page and its
 // border on every frame. So the page is laid out once, at its tallest, and
 // everything is then moved with transforms and opacity, which the graphics chip
-// handles by itself. The page below slides, and the side vines follow: on phones
-// they slide down with it, elsewhere they stretch like an accordion and dissolve
-// when their number changes.
+// handles by itself. The page below slides, and the side vines stretch with it like an
+// accordion, dissolving when their number changes.
 window.pageMotion = (() => {
   const DISSOLVE = 96; // milliseconds a change in the number of vines takes
+  const PHONE_DISSOLVE = 180;
+  const PHONE_STRETCH = 1.4; // how much phones stretch the vines before their number changes
   const STEPS = 30;
   const phone = matchMedia("(max-width: 580px)");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -62,51 +63,63 @@ window.pageMotion = (() => {
     const h0 = heightAt(0);
     const h1 = heightAt(duration);
 
-    if (phone.matches) {
-      // Down with the flames, by a whole number of vines.
-      const shift0 = before?.shift ?? 0;
-      const shift1 = Math.round((shift0 + h1 - h0) / last) * last;
-      const rest = shift1 - shift0 - (h1 - h0);
-      const size = (t) => first + (last - first) * progress(t);
-      const shift = (t) => shift0 + heightAt(t) - h0 + rest * progress(t);
-      return { layers: [{ size, shift, opacity: null }], at: (t) => ({ size: size(t), shift: shift(t) }) };
-    }
-
-    const half = DISSOLVE / 2;
     const fit = (height) => Math.max(1, Math.round(height / natural));
-    const counts = before?.counts ?? [{ count: Math.max(1, Math.round(h0 / first)), at: 0 }];
     const endCount = Math.max(1, Math.round(h1 / last));
-    for (let i = 1; i <= 200; i++) {
-      const at = (i / 200) * duration;
-      const now = counts[counts.length - 1];
-      const count = fit(heightAt(at));
-      if (count !== now.count && at - now.at >= DISSOLVE && at <= duration - half) counts.push({ count, at });
+    const counts = before?.counts ?? [{ count: Math.max(1, Math.round(h0 / first)), at: 0, half: 0 }];
+    const known = counts.length;
+    const latest = () => counts[counts.length - 1];
+
+    if (phone.matches) {
+      // As few changes as possible, evenly spread.
+      const ratio = h1 / h0;
+      const changes = Math.max(1, Math.ceil(Math.abs(Math.log(ratio)) / Math.log(PHONE_STRETCH)));
+      for (let k = 1; k <= changes; k++) {
+        const count = k === changes ? endCount : fit(h0 * ratio ** (k / changes));
+        if (count === latest().count) continue;
+        const height = h0 * ratio ** ((k - 0.5) / changes);
+        let i = 1;
+        while (i < 200 && (heightAt((i / 200) * duration) - height) * (h1 - h0) < 0) i++;
+        const at = (i / 200) * duration;
+        if (at > latest().at + latest().half) counts.push({ count, at, half: 0 });
+      }
+    } else {
+      for (let i = 1; i <= 200; i++) {
+        const at = (i / 200) * duration;
+        const count = fit(heightAt(at));
+        if (count !== latest().count && at - latest().at >= DISSOLVE && at <= duration - DISSOLVE / 2)
+          counts.push({ count, at, half: 0 });
+      }
     }
-    const final = counts[counts.length - 1];
-    if (final.count !== endCount) {
-      if (final.at > half) final.count = endCount;
-      else counts.push({ count: endCount, at: Math.max(half, duration - half) });
+    if (latest().count !== endCount) {
+      if (counts.length > known) latest().count = endCount;
+      else counts.push({ count: endCount, at: Math.max(duration / 2, latest().at + latest().half + 1) });
     }
+    // Neighbouring dissolves must not run into each other.
+    const added = counts.slice(known);
+    const room = added.map(({ at }, k) => at - Math.max(0, counts[known + k - 1].at));
+    const longest = Math.min(PHONE_DISSOLVE, ...room, duration - latest().at);
+    added.forEach((change) => (change.half = (phone.matches ? longest : DISSOLVE) / 2));
+
     const correct0 = before?.correct ?? (first * counts[0].count) / h0;
     const correct1 = (last * endCount) / h1;
     const correct = (t) => correct0 + (correct1 - correct0) * progress(t);
     const opacity = (k, t) => {
-      const rise = k === 0 ? 1 : (t - counts[k].at + half) / DISSOLVE;
-      const fall = k === counts.length - 1 ? 1 : 1 - (t - counts[k + 1].at + half) / DISSOLVE;
+      const done = ({ at, half }) => (half ? (t - at + half) / (2 * half) : t < at ? 0 : 1);
+      const rise = k === 0 ? 1 : done(counts[k]);
+      const fall = k === counts.length - 1 ? 1 : 1 - done(counts[k + 1]);
       return Math.min(1, Math.max(0, Math.min(rise, fall)));
     };
     return {
       layers: counts.map(({ count }, k) => ({
         size: (t) => (heightAt(t) / count) * correct(t),
-        shift: () => 0,
         opacity: counts.length > 1 ? (t) => opacity(k, t) : null,
-        marks: [counts[k].at, counts[k + 1]?.at].flatMap((at) => (Number.isFinite(at) ? [at - half, at + half] : [])),
+        marks: [counts[k], counts[k + 1]].flatMap((c) => (c ? [c.at - c.half, c.at + c.half] : [])),
       })),
       at: (t) => ({
         correct: correct(t),
         counts: counts
           .filter((_, k) => opacity(k, t) > 0)
-          .map(({ count, at }, i) => ({ count, at: at - t })),
+          .map(({ count, at, half }) => ({ count, at: at - t, half })),
       }),
     };
   }
@@ -135,9 +148,9 @@ window.pageMotion = (() => {
       drawn.push(view);
       const edge = (t) => heightAt(t) - tall;
       animations.push(view.animate(times.map((t) => ({ transform: `translateY(${edge(t)}px)` })), timing));
-      plan.layers.forEach(({ size, shift, opacity, marks }) => {
-        const from = Math.floor(Math.min(...times.map((t) => (top - shift(t)) / size(t))));
-        const to = Math.ceil(Math.max(...times.map((t) => (bottom - shift(t)) / size(t))));
+      plan.layers.forEach(({ size, opacity, marks }) => {
+        const from = Math.floor(Math.min(...times.map((t) => top / size(t))));
+        const to = Math.ceil(Math.max(...times.map((t) => bottom / size(t))));
         const layer = document.createElement("div");
         layer.className = "vine-layer";
         Object.assign(layer.style, {
@@ -148,7 +161,7 @@ window.pageMotion = (() => {
         });
         view.appendChild(layer);
         const moves = times.map((t) => ({
-          transform: `translateY(${shift(t) - edge(t)}px) scaleY(${size(t) / tile})`,
+          transform: `translateY(${-edge(t)}px) scaleY(${size(t) / tile})`,
         }));
         animations.push(layer.animate(moves, timing));
         if (opacity) {
@@ -209,7 +222,7 @@ window.pageMotion = (() => {
   }
 
   return {
-    play, planVines, drawVines, following, frame, frameHeight, roomAt, sample, keepScroll, ease, reduced,
+    play, naturalVine, planVines, drawVines, following, frame, frameHeight, roomAt, sample, keepScroll, ease, reduced,
     scrollRoom: () => Math.max(0, document.documentElement.scrollHeight - innerHeight),
   };
 })();
@@ -221,7 +234,7 @@ window.pageMotion = (() => {
   const DURATION = 400;
   const LONGER = 200; // extra milliseconds a dropdown that fills the screen gets
   const { ease, frameHeight, keepScroll } = pageMotion;
-  const moving = new Map(); // dropdown -> its movement: from, to, began, duration, size, full
+  const moving = new Map(); // dropdown -> its movement: open, from, to, began, duration, size, full
   let scene = null; // what is playing now
 
   const progressOf = (m, t) => ease((t - m.began) / m.duration);
@@ -231,14 +244,39 @@ window.pageMotion = (() => {
     if (!scene) return;
     scene.animations.forEach((a) => a.cancel());
     scene.vines.remove();
-    scene.parts.forEach((part) => (part.style.willChange = ""));
+    scene.parts.forEach((part) => (part.style.willChange = part.style.pointerEvents = ""));
     scene = null;
+  }
+
+  // A dropdown can be many screens tall, but only what fits on the screen is seen
+  // moving. While it moves, it's cut off a little below the screen, so a long one is as
+  // smooth as a short one. The cut leaves a whole number of vines, at the size they have
+  // on the full page. The rest is added out of sight at the end.
+  //   full   how much taller the page gets with all of it
+  //   least  how much of it has to be kept
+  // Returns how much is left.
+  function cutToScreen({ content, inner }, full, least) {
+    inner.style.height = "";
+    const box = content.getBoundingClientRect();
+    const opened = frameHeight();
+    // Moving dropdowns above it can pull it up by their whole height.
+    let top = box.top;
+    moving.forEach((m, other) => {
+      if (other.content.getBoundingClientRect().top < box.top) top -= m.size;
+    });
+    const needed = innerHeight / 4 + Math.max(0, innerHeight - top);
+    const vine = opened / Math.max(1, Math.round(opened / pageMotion.naturalVine()));
+    const closed = opened - full;
+    const size = Math.max(least, Math.ceil((closed + needed) / vine) * vine - closed);
+    if (size > full - 1) return full;
+    keepScroll(() => (inner.style.height = `${box.height - (full - size)}px`));
+    return frameHeight() - closed;
   }
 
   function finish() {
     keepScroll(() => {
       moving.forEach((m, drop) => {
-        drop.el.open = m.to > 0;
+        drop.el.open = m.open;
         drop.el.classList.remove("closing");
         drop.inner.style.height = "";
       });
@@ -248,7 +286,7 @@ window.pageMotion = (() => {
   }
 
   function click(drop) {
-    const { el, content, inner } = drop;
+    const { el } = drop;
     const fresh = !scene;
     const now = scene ? scene.time() : 0;
     const before = scene && { vines: scene.plan.at(now), page: scene.pageAt(now) };
@@ -257,12 +295,17 @@ window.pageMotion = (() => {
     moving.forEach((m) => (m.began -= now)); // times are counted from this click
 
     const old = moving.get(drop);
-    const opening = old ? old.to === 0 : !el.open;
+    const opening = old ? !old.open : !el.open;
     el.classList.toggle("closing", !opening);
     if (old) {
       // Clicked again while still moving: turn around from where it is.
+      const to = opening ? old.size : 0;
       const done = Math.min(old.duration, -old.began);
-      moving.set(drop, { ...old, from: old.to, to: old.from, began: done - old.duration });
+      const turned =
+        old.from === to
+          ? { from: old.to, to, began: done - old.duration }
+          : { from: shownOf(old, 0), to, began: 0, duration: DURATION };
+      moving.set(drop, { ...old, open: opening, ...turned });
     } else {
       const [closed, opened] = keepScroll(() => {
         el.open = false;
@@ -271,20 +314,30 @@ window.pageMotion = (() => {
         return [height, frameHeight()];
       });
       const full = opened - closed;
-      // A dropdown can be many screens tall, but only what fits on the screen is seen
-      // moving. While it moves, it's cut off a little below the screen, so a long one
-      // is as smooth as a short one. The rest is added out of sight at the end.
-      const box = content.getBoundingClientRect();
-      const needed = innerHeight / 4 + Math.max(0, innerHeight - box.top);
-      let size = full;
-      if (needed < full) {
-        keepScroll(() => (inner.style.height = `${box.height - (full - needed)}px`));
-        size = frameHeight() - closed;
-      }
+      const size = cutToScreen(drop, full, 0);
       const long = Math.min(1, Math.max(0, size / innerHeight - 0.5) * 2);
       const duration = DURATION + LONGER * long;
-      moving.set(drop, { from: opening ? 0 : size, to: opening ? size : 0, began: 0, duration, size, full });
+      moving.set(drop, {
+        open: opening,
+        from: opening ? 0 : size,
+        to: opening ? size : 0,
+        began: 0,
+        duration,
+        size,
+        full,
+      });
     }
+
+    // The others may now end up higher on the screen, where more of their text is seen.
+    moving.forEach((m, other) => {
+      if (other === drop && !old) return;
+      const size = cutToScreen(other, m.full, m.size);
+      if (size > m.size + 1 && m.open) {
+        const duration = Math.max(DURATION, m.began + m.duration);
+        Object.assign(m, { from: shownOf(m, 0), to: size, began: 0, duration });
+      }
+      m.size = size;
+    });
 
     const moves = [...moving];
     const duration = Math.max(...moves.map(([, m]) => m.began + m.duration));
@@ -294,7 +347,7 @@ window.pageMotion = (() => {
     const tall = frameHeight();
     const hidden = (m, t) => m.size - shownOf(m, t);
     const heightAt = (t) => tall - moves.reduce((sum, [, m]) => sum + hidden(m, t), 0);
-    const end = tall + moves.reduce((sum, [, m]) => sum + (m.to > 0 ? m.full - m.size : -m.size), 0);
+    const end = tall + moves.reduce((sum, [, m]) => sum + (m.open ? m.full - m.size : -m.size), 0);
 
     // A page that gets shorter near its end also scrolls up. Moving it by the same
     // amount along the way keeps that from happening in one jump.
@@ -323,6 +376,7 @@ window.pageMotion = (() => {
     moves.forEach(([d, m]) => {
       slide(d.inner, (t) => hidden(m, t));
       slide(d.content, (t) => -hidden(m, t));
+      d.content.style.pointerEvents = "none"; // or it catches taps meant for the titles it slides under
     });
 
     const plan = pageMotion.planVines({ heightAt, duration, start, end, before: before?.vines });
