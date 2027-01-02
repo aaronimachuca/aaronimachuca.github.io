@@ -120,14 +120,22 @@
 			   number of vines can dissolve into the next */
 			.hermit-el.has-layers{
 				position: relative;
+				overflow: hidden;
 				background-image: none;
+			}
+			/* ends where the flames are, so moving vines never show below them */
+			.vine-window{
+				position: absolute;
+				inset: 0;
+				overflow: hidden;
+				will-change: transform;
 			}
 			.vine-layer{
 				position: absolute;
-				inset: 0;
-				transform-origin: top;
+				left: 0;
+				right: 0;
 				will-change: transform, opacity;
-				background: url("/images/hermit/vines-border.webp") 0 0 / 100% calc(100% / var(--vine-count)) repeat-y;
+				background: url("/images/hermit/vines-border.webp") 0 0 / 100% auto repeat-y;
 			}
 			.hermit-bg-m-r{
 				transform: scaleX(-1);
@@ -194,9 +202,6 @@
 			@media screen and (max-width: 580px){
 				.hermit-bg-top{ background-image: url("/images/hermit/top-short-small.webp"); }
 				.hermit-bg-m-l, .hermit-bg-m-r, .vine-layer{ background-image: url("/images/hermit/vines-border-small.webp"); }
-				/* adds the two dissolving layers together, so the vines never turn pale */
-				.has-layers{ isolation: isolate; }
-				.vine-layer{ mix-blend-mode: plus-lighter; }
 				.hermit-bg-b-l-corner, .hermit-bg-b-r-corner{ background-image: url("/images/hermit/bottom-right-small.webp"); }
 				.hermit-bg-b-l, .hermit-bg-b-r{ background-image: url("/images/hermit/footer-flame-small.webp"); }
 				.hermit-bg-b-c{ background-image: url("/images/hermit/footer-extended-small.webp"); }
