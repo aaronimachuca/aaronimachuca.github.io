@@ -19,13 +19,16 @@
 	   original artwork. Every piece uses the same unit, so they always line up. */
 	.hermit-container{
 		--art-width: 2915; /* width of top-short.webp */
-		--unit: calc(min(100vw, 990px) / var(--art-width));
+		/* Sideways phones: the same space on both sides, so the camera doesn't
+		   cover the vines and the page stays centered. It's 0 everywhere else. */
+		--camera: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+		--unit: calc(min(100vw - 2 * var(--camera), 990px) / var(--art-width));
 		--hermit-t: calc(400 * var(--unit));
 		--hermit-b: calc(400 * var(--unit));
 		--hermit-l: calc(200 * var(--unit));
 		--hermit-r: calc(200 * var(--unit));
 
-		width: 100%;
+		width: calc(100% - 2 * var(--camera));
 		max-width: 990px;
 		margin: 10px auto 10px;
 		box-sizing: border-box;

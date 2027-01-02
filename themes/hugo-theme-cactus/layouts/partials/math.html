@@ -1,9 +1,16 @@
 <link rel="stylesheet" href="/css/katex.min.css">
+<script>
+    // Commands that this version of KaTeX doesn't have. \dddot is three dots, spaced like \ddot.
+    const mathMacros = {
+        "\\dddot": "\\mathrlap{\\kern{-0.194em}\\dot{\\relax\\phantom{#1}}}\\mathrlap{\\kern{0.194em}\\dot{\\relax\\phantom{#1}}}\\dot{#1}",
+    };
+</script>
 <script defer="" src="/js/katex.min.js"></script>
-<script defer="" src="/js/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+<script defer="" src="/js/auto-render.min.js" onload="renderMathInElement(document.body, { macros: mathMacros });"></script>
 <script>
     document.addEventListener("DOMContentLoaded", function() {
         renderMathInElement(document.body, {
+            macros: mathMacros,
             delimiters: [
                 {left: "$$", right: "$$", display: true},
                 {left: "$", right: "$", display: false},

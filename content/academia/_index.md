@@ -16,6 +16,7 @@ layout = "academia"
   <ul>
     <li><a href="notes/cmech/">Continuum Mechanics</a></li>
     <li><a href="notes/van-der-waals-derivation/">Van Der Waals Derivation</a></li>
+    <li><a href="notes/second-order-fluids/">Second Order Fluids</a></li>
   </ul>
 {{< /summary >}}
 

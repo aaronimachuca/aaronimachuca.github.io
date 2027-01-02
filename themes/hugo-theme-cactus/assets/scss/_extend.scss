@@ -32,10 +32,17 @@ h2,
 }
 
 h3 {
+  margin-top: 0.5rem;
+  margin-bottom: .15rem;
   color: $color-accent-2;
-  text-decoration: underline;
   font-weight: bold;
-  font-size: .9rem;
+  font-size: 1.1rem;
+}
+
+@media (max-width: 580px) {
+  h3 {
+    font-size: 0.8rem;
+  }
 }
 h4
 h5

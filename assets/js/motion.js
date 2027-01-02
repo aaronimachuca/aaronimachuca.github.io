@@ -20,6 +20,8 @@ window.pageMotion = (() => {
 
   const frame = () => document.querySelector(".hermit-bg-middle");
   const frameHeight = () => frame()?.getBoundingClientRect().height ?? 0;
+  // The height of one vine before it's stretched to fit, in pixels.
+  const vineHeight = () => parseFloat(getComputedStyle(document.querySelector(".hermit-bg-m-l")).backgroundSize.split(" ")[1]);
   const scrollRoom = () => Math.max(0, document.documentElement.scrollHeight - innerHeight);
 
   // Runs `change` without letting a briefly shorter page move the scroll position.
@@ -108,7 +110,12 @@ window.pageMotion = (() => {
     const vines = [...document.querySelectorAll(".hermit-bg-m-l, .hermit-bg-m-r")];
     const layers = [];
     if (vines.length && tall) {
-      const natural = parseFloat(getComputedStyle(vines[0]).backgroundSize.split(" ")[1]);
+      const natural = vineHeight();
+      // Only the vines within a screen of what's visible are drawn, so a long page
+      // moves as easily as a short one.
+      const seen = -vines[0].getBoundingClientRect().top;
+      const top = Math.max(0, seen - extra - innerHeight);
+      const bottom = Math.min(tall, ((seen + 2 * innerHeight) * tall) / Math.min(from, to));
       const counts = phone.matches
         ? vineCountsPhone(from, to, natural)
         : vineCounts(heightAt, natural, duration || 1);
@@ -128,7 +135,16 @@ window.pageMotion = (() => {
         counts.forEach(({ count }, k) => {
           const layer = document.createElement("div");
           layer.className = "vine-layer";
-          layer.style.setProperty("--vine-count", count);
+          layer.style.setProperty("--vine-count", count); // the styles need it to draw the vines
+          const start = Math.floor(top);
+          Object.assign(layer.style, {
+            top: `${start}px`,
+            bottom: "auto",
+            height: `${Math.max(0, Math.ceil(bottom) - start)}px`,
+            transformOrigin: `0 ${-start}px`,
+            backgroundPosition: `0 ${-start}px`,
+            backgroundSize: `100% ${tall / count}px`,
+          });
           vine.appendChild(layer);
           layers.push(layer);
           animations.push(layer.animate({ transform: steps((h) => `scaleY(${h / tall})`) }, timing));
@@ -158,12 +174,13 @@ window.pageMotion = (() => {
     };
   }
 
-  return { play, frameHeight, scrollRoom, keepScroll, reduced };
+  return { play, frameHeight, vineHeight, scrollRoom, keepScroll, reduced };
 })();
 
 // Dropdowns
 document.querySelectorAll("details").forEach((el) => {
   const DURATION = 400;
+  const LONGER = 200; // extra milliseconds a dropdown that fills the screen gets
   const summary = el.querySelector(":scope > summary");
   if (!summary) return;
 
@@ -173,6 +190,22 @@ document.querySelectorAll("details").forEach((el) => {
     if (node !== summary) content.appendChild(node);
   });
   el.appendChild(content);
+
+  // A dropdown can be many screens tall, but only what fits on the screen is seen
+  // moving. While it moves, it's cut off a little below the screen, so a long one is
+  // as smooth as a short one. The cut leaves a whole number of vines, at the size they
+  // have on the full page, so nothing changes on screen when the rest is added.
+  // Returns the height of the frame with the dropdown open.
+  function cutToScreen(closed, opened) {
+    const box = content.getBoundingClientRect();
+    const spare = innerHeight / 4;
+    const needed = Math.max(spare, innerHeight + spare - box.top);
+    const vine = opened / Math.max(1, Math.round(opened / pageMotion.vineHeight()));
+    const cut = Math.ceil((closed + needed) / vine) * vine;
+    if (!(cut < opened - 1)) return opened;
+    pageMotion.keepScroll(() => (content.style.height = `${box.height - (opened - cut)}px`));
+    return pageMotion.frameHeight();
+  }
 
   let opening = el.open;
   let motion = null;
@@ -188,7 +221,7 @@ document.querySelectorAll("details").forEach((el) => {
       return;
     }
 
-    const [closed, opened, room] = pageMotion.keepScroll(() => {
+    const [closed, full, room] = pageMotion.keepScroll(() => {
       el.open = false;
       const heightClosed = pageMotion.frameHeight();
       const roomClosed = pageMotion.scrollRoom();
@@ -196,18 +229,24 @@ document.querySelectorAll("details").forEach((el) => {
       return [heightClosed, pageMotion.frameHeight(), roomClosed];
     });
 
+    const opened = cutToScreen(closed, full);
+    const distance = opened - closed;
+
     motion = pageMotion.play({
       after: el,
       from: opening ? closed : opened,
       to: opening ? opened : closed,
       room,
-      duration: DURATION,
+      duration: DURATION + LONGER * Math.min(1, Math.max(0, distance / innerHeight - 0.5) * 2),
     });
     const { animations, timing, steps, tall } = motion;
     animations.push(content.animate({ clipPath: steps((h) => `inset(0 0 ${tall - h}px 0)`) }, timing));
 
     animations[animations.length - 1].onfinish = () => {
-      el.open = opening;
+      pageMotion.keepScroll(() => {
+        el.open = opening;
+        content.style.height = "";
+      });
       el.classList.remove("closing");
       motion.clear();
       motion = null;

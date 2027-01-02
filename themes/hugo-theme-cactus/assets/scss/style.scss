@@ -19,7 +19,7 @@ html {
   margin: 0;
   padding: 0;
   height: 100%;
-  border-top: 2px solid $color-text;
+  border-top: 2px solid transparent;
   -webkit-text-size-adjust: 100%;
   -ms-text-size-adjust: 100%;
 }
@@ -691,6 +691,13 @@ body.section-academia.kind-page .page-markdown details > summary > i {
   width: 100%;
 }
 
+/* Room above and below, so the tops of fractions aren't cut off. It's taken from the
+   margins, which keeps the spacing the same. "body" makes it win over KaTeX's styles. */
+body .katex-display {
+  margin: 0.5em 0;
+  padding: 0.5em 0;
+}
+
 .katex-display > .katex {
   display: inline-block;
   max-width: 100%;
@@ -699,6 +706,23 @@ body.section-academia.kind-page .page-markdown details > summary > i {
 
 .katex {
   font-size: 20px !important;
+}
+
+/* KaTeX places dots and other accents on bold letters as if the letters were slanted.
+   This centers them: \dot{\mathbf{A}} */
+.katex .accent > .vlist-t > .vlist-r > .vlist:has(> span > .mathbf) .accent-body:not(.accent-full) {
+  left: 0 !important;
+
+  > .mord {
+    display: inline-block;
+    transform: translateX(-50%);
+  }
+}
+
+/* Words inside displayed equations, \text{...}, look like the rest of the page. */
+.katex-display .katex .text {
+  font-family: $font-family-body;
+  font-size: 0.875em;
 }
 
 .section-label {
@@ -758,8 +782,43 @@ body.section-academia.kind-page .page-markdown details > summary > i {
     display: none;
   }
 
-  .eqn-num {
-    display: none !important;
+  /* The equation number stays at the right edge, and equations that are wider than
+     the screen slide under it. "body" makes these win over KaTeX's own styles. */
+  body .katex-display {
+    justify-content: flex-start;
+    margin-bottom: calc(0.5em + 0.25rem);
+  }
+
+  body .katex-display > .katex {
+    width: max-content;
+    min-width: 100%;
+    max-width: none;
+  }
+
+  body .katex-display > .katex > .katex-html {
+    display: flex;
+    align-items: baseline;
+
+    > .base:first-child { margin-left: auto; }
+    > .base:last-child { margin-right: auto; }
+
+    > .tag {
+      position: sticky;
+      right: 0;
+      margin-left: auto;
+      padding-left: 0.6em;
+      background: #fefbf2;
+    }
+  }
+
+  body .katex-display.more-right > .katex > .katex-html > .tag::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 100%;
+    width: 2rem;
+    background: linear-gradient(to right, rgba(254, 251, 242, 0), #fefbf2);
   }
 
   /* Equations that are wider than the screen fade where there is more to see */
@@ -769,7 +828,7 @@ body.section-academia.kind-page .page-markdown details > summary > i {
   }
 
   .katex-display.more-left { --fade-left: 2.5rem; }
-  .katex-display.more-right { --fade-right: 2.5rem; }
+  .katex-display.more-right:not(:has(.tag)) { --fade-right: 2.5rem; }
 
   .katex-display.more-left,
   .katex-display.more-right {
@@ -1426,8 +1485,13 @@ a[href*="/academia/notes/cmech/"]:hover::after {
   flex-shrink: 1;
 }
 
-.ornate-nav__item--hamburger {
-  display: none;
+/* Keep the tabs in the top half of the bar and Musings spaced as drawn. */
+.ornate-nav__list {
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+#header #nav .ornate-nav__item:last-child {
+  margin-right: 0.55em;
 }
 
 #nav .ornate-nav__link,

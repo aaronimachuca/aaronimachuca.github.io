@@ -1,7 +1,8 @@
 """Finds what was most recently added to each main page, from the Git history.
 
 Writes data/updates.json, which the "Page last updated" box reads. Only new pages
-and new gallery photos count, so design tweaks and typo fixes don't show up.
+and photos added or swapped into a gallery count, so design tweaks and typo fixes
+don't show up.
 GitHub runs this on every deploy. To refresh it on your computer after a commit:
 
     python scripts/find_updates.py
@@ -30,12 +31,17 @@ def title_of(text, path):
 
 
 def photos_in(text):
-    """Photo names in a gallery. "wphoto.jpg" and "photo.png" count as the same one."""
+    """Photo names in a gallery, without the file type."""
     names = set()
     for gallery in re.findall(r"\{\{<\s*gallery(.*?)>\}\}", text, re.S):
         for name in re.findall(r"([^/\"\s][^/\"]*)\.(?:jpe?g|png|webp)", gallery, re.I):
-            names.add(re.sub(r"^w", "", name.lower()))
+            names.add(name.lower())
     return names
+
+
+def is_same_photo(name, others):
+    """True if a photo is among the others. "wphoto" is a copy of "photo"."""
+    return name in others or f"w{name}" in others or (name[0] == "w" and name[1:] in others)
 
 
 def words_of(text):
@@ -55,16 +61,20 @@ def is_renamed(item):
 def updates_for(section):
     log = git("log", "--reverse", "--no-merges", "-M", "--name-status",
               "--format=@%H %cs", "--", f"content/{section}")
-    seen_pages, seen_titles, seen_photos = set(), set(), set()
+    seen_pages, seen_titles = set(), set()
+    galleries = {}  # the photos on each page, as of the commit being read
     seen_words = {}
     by_date = {}
     for block in log.split("@")[1:]:
         header, *changes = block.strip().splitlines()
         commit, date = header.split()
         added = []
+        photos_before = set().union(*galleries.values())
         for change in filter(None, changes):
             status, *paths = change.split("\t")
             path = paths[-1]
+            if status[0] in "DR":
+                galleries.pop(paths[0], None)
             if status == "D" or not path.endswith(".md") or path.endswith("_index.md"):
                 continue
             text = git("show", f"{commit}:{path}")
@@ -72,10 +82,10 @@ def updates_for(section):
                 continue
             title, photos = title_of(text, path), photos_in(text)
             is_new_page = not (path in seen_pages or paths[0] in seen_pages or title in seen_titles)
-            new_photos = photos - seen_photos
+            new_photos = [p for p in photos if not is_same_photo(p, photos_before)]
             seen_pages.add(path)
             seen_titles.add(title)
-            seen_photos |= photos
+            galleries[path] = photos
             seen_words[path] = words_of(text)
             page = path.removeprefix("content").removesuffix(".md")
             if is_new_page:
