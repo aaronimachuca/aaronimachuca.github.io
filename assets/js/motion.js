@@ -7,8 +7,7 @@
 // accordion, dissolving when their number changes.
 window.pageMotion = (() => {
   const DISSOLVE = 96; // milliseconds a change in the number of vines takes
-  const PHONE_DISSOLVE = 180;
-  const PHONE_STRETCH = 1.4; // how much phones stretch the vines before their number changes
+  const PHONE_STRETCH = 2; // how much phones stretch the vines before their number changes
   const STEPS = 30;
   const phone = matchMedia("(max-width: 580px)");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -97,7 +96,7 @@ window.pageMotion = (() => {
     // Neighbouring dissolves must not run into each other.
     const added = counts.slice(known);
     const room = added.map(({ at }, k) => at - Math.max(0, counts[known + k - 1].at));
-    const longest = Math.min(PHONE_DISSOLVE, ...room, duration - latest().at);
+    const longest = Math.min(DISSOLVE, ...room, duration - latest().at);
     added.forEach((change) => (change.half = (phone.matches ? longest : DISSOLVE) / 2));
 
     const correct0 = before?.correct ?? (first * counts[0].count) / h0;
