@@ -799,15 +799,27 @@ body .katex-display {
     display: flex;
     align-items: baseline;
 
+    > .base { flex-shrink: 0; }
     > .base:first-child { margin-left: auto; }
     > .base:last-child { margin-right: auto; }
 
     > .tag {
+      flex: none;
       position: sticky;
       right: 0;
+      min-width: 2.8em;
       margin-left: auto;
       padding-left: 0.6em;
+      text-align: right;
       background: #fefbf2;
+    }
+
+    /* As much room on the left as the number takes on the right, so the equation is
+       centered on the page. Longer equations use that room up first. */
+    &:has(> .tag)::before {
+      content: "";
+      flex: 1000 0 0;
+      max-width: 2.8em;
     }
   }
 

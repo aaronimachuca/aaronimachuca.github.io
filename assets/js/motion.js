@@ -111,11 +111,12 @@ window.pageMotion = (() => {
     const layers = [];
     if (vines.length && tall) {
       const natural = vineHeight();
-      // Only the vines within a screen of what's visible are drawn, so a long page
-      // moves as easily as a short one.
+      // Only the vines within a screen of what's visible are drawn (half a screen on
+      // phones), so a long page moves as easily as a short one.
+      const spare = innerHeight * (phone.matches ? 0.5 : 1);
       const seen = -vines[0].getBoundingClientRect().top;
-      const top = Math.max(0, seen - extra - innerHeight);
-      const bottom = Math.min(tall, ((seen + 2 * innerHeight) * tall) / Math.min(from, to));
+      const top = Math.max(0, seen - extra - spare);
+      const bottom = Math.min(tall, ((seen + innerHeight + spare) * tall) / Math.min(from, to));
       const counts = phone.matches
         ? vineCountsPhone(from, to, natural)
         : vineCounts(heightAt, natural, duration || 1);
@@ -161,6 +162,7 @@ window.pageMotion = (() => {
     }
 
     return {
+      moving: [...new Set(animations.map((a) => a.effect.target))],
       animations,
       timing,
       steps,
@@ -169,12 +171,19 @@ window.pageMotion = (() => {
       clear() {
         animations.forEach((a) => a.cancel());
         layers.forEach((layer) => layer.remove());
-        vines.forEach((vine) => vine.classList.remove("has-layers"));
+        // Another change may still be drawing its vines here.
+        vines.forEach((vine) => vine.classList.toggle("has-layers", !!vine.querySelector(".vine-layer")));
       },
     };
   }
 
-  return { play, frameHeight, vineHeight, scrollRoom, keepScroll, reduced };
+  // Only one dropdown moves at a time. Two at once would measure each other halfway.
+  // Opening another one puts the first straight to its end.
+  let finishMoving = null;
+  const startMoving = (finish) => (finishMoving = finish);
+  const settle = () => finishMoving?.();
+
+  return { play, frameHeight, vineHeight, scrollRoom, keepScroll, reduced, startMoving, settle };
 })();
 
 // Dropdowns
@@ -186,9 +195,12 @@ document.querySelectorAll("details").forEach((el) => {
 
   const content = document.createElement("div");
   content.className = "details-content";
+  const inner = document.createElement("div");
+  inner.className = "details-content";
   [...el.childNodes].forEach((node) => {
-    if (node !== summary) content.appendChild(node);
+    if (node !== summary) inner.appendChild(node);
   });
+  content.appendChild(inner);
   el.appendChild(content);
 
   // A dropdown can be many screens tall, but only what fits on the screen is seen
@@ -203,7 +215,7 @@ document.querySelectorAll("details").forEach((el) => {
     const vine = opened / Math.max(1, Math.round(opened / pageMotion.vineHeight()));
     const cut = Math.ceil((closed + needed) / vine) * vine;
     if (!(cut < opened - 1)) return opened;
-    pageMotion.keepScroll(() => (content.style.height = `${box.height - (opened - cut)}px`));
+    pageMotion.keepScroll(() => (inner.style.height = `${box.height - (opened - cut)}px`));
     return pageMotion.frameHeight();
   }
 
@@ -217,9 +229,12 @@ document.querySelectorAll("details").forEach((el) => {
 
     // Clicked again while still moving: turn around from where it is.
     if (motion) {
-      motion.reverse();
+      if (motion.started) motion.reverse();
+      else pageMotion.settle();
       return;
     }
+
+    pageMotion.settle();
 
     const [closed, full, room] = pageMotion.keepScroll(() => {
       el.open = false;
@@ -240,16 +255,41 @@ document.querySelectorAll("details").forEach((el) => {
       duration: DURATION + LONGER * Math.min(1, Math.max(0, distance / innerHeight - 0.5) * 2),
     });
     const { animations, timing, steps, tall } = motion;
-    animations.push(content.animate({ clipPath: steps((h) => `inset(0 0 ${tall - h}px 0)`) }, timing));
+    // The text is uncovered by sliding its box up while the text inside slides down by
+    // the same amount, so it stays in place. Clipping it instead would make iPhones
+    // redraw all of it on every frame.
+    animations.push(
+      inner.animate({ transform: steps((h) => `translateY(${tall - h}px)`) }, timing),
+      content.animate({ transform: steps((h) => `translateY(${h - tall}px)`) }, timing)
+    );
 
-    animations[animations.length - 1].onfinish = () => {
+    const moving = [inner, content, ...motion.moving.filter((part) => !part.matches(".vine-layer"))];
+    moving.forEach((part) => (part.style.willChange = "transform"));
+
+    const finish = () => {
+      pageMotion.startMoving(null);
       pageMotion.keepScroll(() => {
         el.open = opening;
-        content.style.height = "";
+        inner.style.height = "";
       });
       el.classList.remove("closing");
       motion.clear();
+      moving.forEach((part) => (part.style.willChange = ""));
       motion = null;
     };
+    pageMotion.startMoving(finish);
+    animations[animations.length - 1].onfinish = finish;
+
+    // Everything is drawn first and set off two frames later, all at the same moment.
+    // Otherwise a long text is still being drawn while it should already be moving.
+    const mine = motion;
+    animations.forEach((a) => a.pause());
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (motion !== mine) return;
+        mine.started = true;
+        animations.forEach((a) => a.play());
+      })
+    );
   });
 });
